@@ -1,0 +1,443 @@
+{% extends 'base.html' %}
+
+{% load static %}
+{% load custom_filters1 %}
+
+{% block title %}
+    로그인 | 직돌이
+{% endblock %}
+
+{% block styles %}
+	<link rel="stylesheet" href="{% static 'auth/css/auth.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="root">
+    <img src="{% static 'auth/images/auth_mascots.png' %}" alt="Overlay Image" class="overlay-img hidden md:block">
+    
+    <!-- 로그인 폼 -->
+    <div class="signin-wrapper form {% if mode == 'login' %}active{% endif %}">
+        <div class="form-wrapper">
+            <h5>로그인</h5>
+            <form method="post" action="?mode=login">
+				{% csrf_token %}
+				{{ login_form.non_field_errors }}
+
+				{{ login_form.username }}
+				{% for error in login_form.username.errors %}
+					<p class="text-sm text-red-500 my-1">{{ error }}</p>
+				{% endfor %}
+
+				<div class="{% if login_form.password.errors %}border border-red-500 rounded-md{% endif %}">
+					{{ login_form.password }}
+				</div>
+				{% for error in login_form.password.errors %}
+					<p class="text-sm text-red-500 my-1">{{ error }}</p>
+				{% endfor %}
+
+				<button type="submit" class="button primary my-1">로그인</button>
+            </form>
+
+            <!-- 아이디, 비밀번호 찾기, 회원가입 링크 -->
+            <div class="my-4 text-sm text-center text-gray-600 space-x-4">
+                <a href="#" id="find-id-link" class="hover:underline">아이디 찾기</a>
+                <span>|</span>
+                <a href="#" id="find-password-link" class="hover:underline">비밀번호 찾기</a>
+                <span>|</span>
+                <a href="#" id="signup-link" class="hover:underline">회원가입</a>
+            </div>
+        </div>
+    </div>
+
+	<!-- 회원가입 폼 -->
+	<div class="signup-wrapper form {% if mode == 'signup' %}active{% endif %}">
+		<div class="form-wrapper">
+			<h5>회원가입</h5>
+			<form method="post" action="?mode=signup" enctype="multipart/form-data">
+				{% csrf_token %}
+
+				<!-- 아이디 -->
+				<div class="flex flex-col">
+					<div class="flex items-center mt-2">
+						<input type="text" name="username" id="id_username"
+							value="{{ signup_form.username.value|default:'' }}"
+							class="form-field"
+							placeholder="아이디">
+						<button type="button"
+								class="rounded-md text-sm px-2 whitespace-nowrap"
+								onclick="checkDuplicate('username')">중복확인</button>
+					</div>
+					<p id="username-check-result" class="text-sm"></p>
+					{% for error in signup_form.username.errors %}
+						<p class="text-sm text-red-500 my-1">{{ error }}</p>
+					{% endfor %}
+				</div>
+
+				<!-- 닉네임 -->
+				<div class="flex flex-col">
+					<div class="flex items-center">
+						<input type="text" name="nickname" id="id_nickname"
+							value="{{ signup_form.nickname.value|default:'' }}"
+							class="form-field"
+							placeholder="닉네임">
+						<button type="button"
+								class="rounded-md text-sm px-2 whitespace-nowrap"
+								onclick="checkDuplicate('nickname')">중복확인</button>
+					</div>
+					<p id="nickname-check-result" class="text-sm"></p>
+					{% for error in signup_form.nickname.errors %}
+						<p class="text-sm text-red-500 my-1">{{ error }}</p>
+					{% endfor %}
+				</div>
+
+				<!-- 이메일 -->
+				<div class="mb-1">
+					<input type="email" name="email"
+							value="{{ signup_form.email.value|default:'' }}"
+							class="form-field"
+							placeholder="이메일">
+					{% for error in signup_form.email.errors %}
+						<p class="text-sm text-red-500 my-1">{{ error }}</p>
+					{% endfor %}
+				</div>
+
+				<!-- 프로필 이미지 -->
+				<div class="flex justify-between">
+					<div class="items-center flex-wrap my-1">
+						<label class="block text-sm text-gray-700">프로필 이미지</label>
+						<span id="selectedFileName" class="mr-2 text-sm text-gray-600 truncate max-w-[200px]">
+							선택된 파일 없음
+						</span>
+						<!-- 실제 파일 input (숨김 처리) -->
+						<input type="file" id="imageUpload" name="profile_image" accept="image/*"
+						class="hidden">
+					</div>
+					<label for="imageUpload" class="my-3 px-2 py-1 primary cursor-pointer justify-center rounded-md text-sm transition">
+						파일 선택
+					</label>
+					{% for error in signup_form.profile_image.errors %}
+						<p class="text-sm text-red-500 my-1">{{ error }}</p>
+					{% endfor %}
+				</div>
+
+				<!-- 팀 선택 -->
+				<div class="mb-1">
+					{{ signup_form.team }}
+					{% for error in signup_form.team.errors %}
+					<p class="text-sm text-red-500 my-1">{{ error }}</p>
+					{% endfor %}
+				</div>
+
+				<!-- 비밀번호 -->
+				<input type="password" name="password1" class="form-field" placeholder="비밀번호">
+				{% for error in signup_form.password1.errors %}
+					<p class="text-sm text-red-500 my-1">{{ error }}</p>
+				{% endfor %}
+				<input type="password" name="password2" class="form-field" placeholder="비밀번호 확인">
+				{% for error in signup_form.password2.errors %}
+					<p class="text-sm text-red-500 my-1">{{ error }}</p>
+				{% endfor %}
+				{% for error in signup_form.non_field_errors %}
+					<p class="text-sm text-red-500 my-1">{{ error }}</p>
+				{% endfor %}
+
+				<button type="submit" class="button primary my-3">회원가입</button>
+			</form>
+			<div class="text-sm text-center text-gray-600">
+				<a href="#" id="signin-link-from-signup" class="hover:underline">로그인</a>
+			</div>
+		</div>
+	</div>
+
+    <!-- 아이디 찾기 폼 -->
+    <div class="find-id-wrapper form">
+        <div class="form-wrapper">
+            <h5>아이디 찾기</h5>
+            <form method="post" id="find-id-form">
+                {% csrf_token %}
+                <input type="email" name="email" placeholder="이메일을 입력하세요" class="form-field" required>
+                <button type="submit" class="button primary my-1">이메일로 아이디 받기</button>
+            </form>
+            <div id="id-code-result" class="my-2 text-center text-sm text-green-600"></div>
+
+            <div class="text-sm text-center text-gray-600">
+                <a href="#" id="signin-link-from-others" class="hover:underline">로그인</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 비밀번호 찾기 폼: 3단계로 구성 -->
+    <div class="find-password-wrapper form">
+        <div class="form-wrapper">
+            <h5>비밀번호 찾기</h5>
+
+            <!-- 1단계: 아이디, 이메일 입력 -->
+            <form method="post" id="find-password-form">
+                {% csrf_token %}
+                <input type="text" name="username" placeholder="아이디를 입력하세요" class="form-field" required>
+                <input type="email" name="email" placeholder="이메일을 입력하세요" class="form-field" required>
+                <button type="submit" class="button primary my-1">이메일로 인증번호 받기</button>
+            </form>
+
+            <!-- 2단계: 인증번호 입력 -->
+            <form method="post" id="verify-code-form" class="my-4 hidden">
+                {% csrf_token %}
+                <input type="text" name="code" placeholder="인증번호 입력" class="form-field" required>
+                <button type="submit" class="button primary">인증번호 확인</button>
+            </form>
+
+            <!-- 3단계: 새 비밀번호 설정 -->
+            <form method="post" id="reset-password-form" class="my-4 hidden">
+                {% csrf_token %}
+                <input type="password" name="new_password" placeholder="새 비밀번호" class="form-field" required>
+                <input type="password" name="confirm_password" placeholder="새 비밀번호 확인" class="form-field" required>
+                <button type="submit" class="button primary">비밀번호 재설정</button>
+            </form>
+
+            <div id="pw-code-result" class="my-2 text-center text-sm text-green-600"></div>
+
+            <div class="text-sm text-center text-gray-600">
+                <a href="#" id="signin-link-from-password" class="hover:underline">로그인</a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+	// 이미지 파일 선택 시 파일명 표시
+	document.getElementById('imageUpload').addEventListener('change', function (e) {
+		const fileName = e.target.files[0]?.name || '선택된 파일 없음';
+		document.getElementById('selectedFileName').textContent = fileName;
+	});
+
+	const signinWrapper = document.querySelector('.signin-wrapper');
+	const signupWrapper = document.querySelector('.signup-wrapper');
+	const findIdWrapper = document.querySelector('.find-id-wrapper');
+	const findPasswordWrapper = document.querySelector('.find-password-wrapper');
+
+	// 아이디 찾기 - 이메일 전송
+	document.getElementById('find-id-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+
+		const email = this.email.value;
+		const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+		fetch('/accounts/find_id/', {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-CSRFToken': csrfToken
+			},
+			body: JSON.stringify({ email })
+		})
+			.then(res => res.json())
+			.then(data => {
+				const resultBox = document.getElementById('id-code-result');
+				resultBox.textContent = data.message;
+			});
+	});
+
+	// 전환 애니메이션
+	function fadeSwitch(fromEl, toEl) {
+		fromEl.classList.add('fade-out');
+		setTimeout(() => {
+			fromEl.classList.add('hidden');
+			fromEl.classList.remove('fade-out');
+			toEl.classList.remove('hidden');
+			toEl.classList.add('fade-in');
+			setTimeout(() => toEl.classList.remove('fade-in'), 300);
+		}, 300);
+	}
+
+	// 비밀번호 찾기 3단계
+	let tempUsername = "";
+
+	// 1: 인증 요청
+	document.getElementById('find-password-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+
+		const email = this.email.value;
+		const username = this.username.value;
+		const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+		const resultEl = document.getElementById('pw-code-result');
+
+		fetch('/accounts/reset_password/', {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-CSRFToken': csrfToken
+			},
+			body: JSON.stringify({ email, username })
+		})
+		.then(res => res.json())
+		.then(data => {
+			resultEl.textContent = data.message;
+			if (data.success) {
+				resultEl.classList.remove('text-red-600');
+				resultEl.classList.add('text-green-600');
+				tempUsername = username;
+				fadeSwitch(this, document.getElementById('verify-code-form'));
+			} else {
+				resultEl.classList.remove('text-green-600');
+				resultEl.classList.add('text-red-600');
+			}
+		});
+	});
+
+	// 2: 인증번호 확인
+	document.getElementById('verify-code-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+
+		const code = this.code.value;
+		const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+		const resultEl = document.getElementById('pw-code-result');
+
+		fetch('/accounts/confirm_verification_code/', {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-CSRFToken': csrfToken
+			},
+			body: JSON.stringify({ username: tempUsername, code })
+		})
+		.then(res => res.json())
+		.then(data => {
+			resultEl.textContent = data.message;
+			if (data.success) {
+				resultEl.classList.remove('text-red-600');
+				resultEl.classList.add('text-green-600');
+				fadeSwitch(this, document.getElementById('reset-password-form'));
+			} else {
+				resultEl.classList.remove('text-green-600');
+				resultEl.classList.add('text-red-600');
+			}
+		});
+	});
+
+	// 3: 비밀번호 재설정
+	document.getElementById('reset-password-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+
+		const new_password = this.new_password.value;
+		const confirm_password = this.confirm_password.value;
+		const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+		const resultEl = document.getElementById('pw-code-result');
+
+		if (new_password !== confirm_password) {
+			resultEl.textContent = "비밀번호가 일치하지 않습니다.";
+			resultEl.classList.remove('text-green-600');
+			resultEl.classList.add('text-red-600');
+			return;
+		}
+
+		fetch('/accounts/set_new_password/', {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-CSRFToken': csrfToken
+			},
+			body: JSON.stringify({ username: tempUsername, new_password })
+		})
+		.then(res => res.json())
+		.then(data => {
+			resultEl.textContent = data.message;
+			if (data.success) {
+				resultEl.classList.remove('text-red-600');
+				resultEl.classList.add('text-green-600');
+			} else {
+				resultEl.classList.remove('text-green-600');
+				resultEl.classList.add('text-red-600');
+			}
+		});
+	});
+
+	// 회원가입 중복확인 (username, nickname)
+	function checkDuplicate(field) {
+		const signupForm = document.querySelector('.signup-wrapper.form');
+		if (!signupForm.classList.contains('active')) return;
+
+		const input = signupForm.querySelector(`[name=${field}]`);
+		const resultBox = document.getElementById(`${field}-check-result`);
+		const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+		if (!input || !input.value.trim()) {
+			resultBox.textContent = `${field}을(를) 입력하세요.`;
+			resultBox.className = 'text-sm text-red-600 my-1';
+			return;
+		}
+
+		fetch("/accounts/check-duplicate/", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				"X-CSRFToken": csrfToken
+			},
+			body: JSON.stringify({ field, value: input.value.trim() })
+		})
+		.then(res => res.json())
+		.then(data => {
+			resultBox.textContent = data.message;
+			resultBox.className = 'text-sm my-1 ' + (data.success ? 'text-green-600' : 'text-red-600');
+		});
+	}
+
+	document.addEventListener('DOMContentLoaded', function () {
+		function setPageTitle(title) {
+			document.title = title;
+		}
+
+		// 폼 요소
+		const signinWrapper = document.querySelector('.signin-wrapper');
+		const signupWrapper = document.querySelector('.signup-wrapper');
+		const findIdWrapper = document.querySelector('.find-id-wrapper');
+		const findPasswordWrapper = document.querySelector('.find-password-wrapper');
+
+		// 폼 전환 함수
+		const switchForm = (targetWrapper) => {
+			[signinWrapper, signupWrapper, findIdWrapper, findPasswordWrapper].forEach(wrapper => {
+				wrapper.classList.remove('active');
+			});
+			targetWrapper.classList.add('active');
+		};
+
+		// 클릭 이벤트에 따라 폼 전환 + 타이틀 변경
+		document.getElementById('find-id-link').addEventListener('click', e => {
+			e.preventDefault();
+			switchForm(findIdWrapper);
+			setPageTitle('아이디 찾기 | 직돌이');
+		});
+
+		document.getElementById('find-password-link').addEventListener('click', e => {
+			e.preventDefault();
+			switchForm(findPasswordWrapper);
+			setPageTitle('비밀번호 찾기 | 직돌이');
+		});
+
+		document.getElementById('signup-link').addEventListener('click', e => {
+			e.preventDefault();
+			switchForm(signupWrapper);
+			setPageTitle('회원가입 | 직돌이');
+		});
+
+		document.getElementById('signin-link-from-signup').addEventListener('click', e => {
+			e.preventDefault();
+			switchForm(signinWrapper);
+			setPageTitle('로그인 | 직돌이');
+		});
+
+		document.getElementById('signin-link-from-others').addEventListener('click', e => {
+			e.preventDefault();
+			switchForm(signinWrapper);
+			setPageTitle('로그인 | 직돌이');
+		});
+
+		document.getElementById('signin-link-from-password').addEventListener('click', e => {
+			e.preventDefault();
+			switchForm(signinWrapper);
+			setPageTitle('로그인 | 직돌이');
+		});
+	});
+</script>
+
+{% endblock %}

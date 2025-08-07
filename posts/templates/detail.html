@@ -1,0 +1,338 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+  게시판 | 직돌이
+{% endblock %}
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'posts/css/detail.css' %}">
+{% endblock %}
+  
+{% block body %}
+  <div class="pt-[50px] max-md:pt-[20px]">
+    <!-- 배경 스티커 -->
+    <img src="{% static 'posts/images/detail/pinkhitter.png' %}" alt="상단 스티커" class="w-36 absolute top-4 left-4 z-0 mt-50">
+    <img src="{% static 'posts/images/detail/bluehitter.png' %}" alt="상단 스티커" class="w-36 absolute top-4 right-4 z-0 mt-90 max-md:hidden">
+    <img id="scrollSticker" src="{% static 'posts/images/detail/yellowhitter.png' %}" alt="하단 스크롤 스티커" class="fixed right-4 top-1/2 w-30 opacity-0 scale-90 z-10 pointer-events-none transition-all duration-500 transform -translate-y-1/2"/>
+    <img id="scrollStickerLeft" src="{% static 'posts/images/detail/fan.png' %}" alt="왼쪽하단 스크롤 스티커" class="fixed left-4 top-1/3 w-30 opacity-0 scale-90 z-10 pointer-events-none transition-all duration-500 transform -translate-y-1/2"/>
+
+    <div class="mx-auto bg-white rounded-2xl px-6 py-10 shadow-xl w-full max-w-6xl z-10 relative md:px-12">
+      <div class="flex justify-between items-center gap-2 ml-auto text-gray-500">
+        <a href="{% url 'posts:post_index' %}" class="flex flex-col items-start">
+          <span class="text-sm underline-offset-3 underline">직돌이네 응원석</span>
+          <span class="p-1 text-xs ml-1">{{ total }}개의 글</span>
+        </a>
+        <div class="flex flex-col items-end">
+          <span class="items-center text-sm">
+            {{ post.updated_at|date:"y.m.d H:i" }}
+            {% if is_post_updated %}
+              <span class="text-xs text-blue-500">(수정됨)</span>
+            {% endif %}
+          </span>
+          <span class="team-tag tag-{{post.category}}">{{ post.get_category_display }}</span>
+        </div>
+      </div>
+      <!-- 게시글 제목 및 메타 -->
+      <div class="border-b py-4">
+        <h1 class="text-2xl font-bold text-gray-800 text-center">{{post.title }}</h1>
+        <div class="flex items-center text-sm text-gray-500 mt-1 whitespace-nowrap">
+          {% if post.user.profile_image %} 
+            <img src="{{ post.user.profile_image.url }}" alt="프로필 이미지" class="w-8 h-8 rounded-full object-cover mr-2">
+          {% elif post.user.team %}
+            <img src="{% static 'posts/images/detail/'|add:post.user.team|add:'.png' %}" alt="기본 이미지" class="w-8 h-8 rounded-full object-cover mr-2">
+          {% else %}
+            <svg xmlns="http://www.w3.org/2000/svg"
+                class="w-8 h-8 text-gray-400 mr-2"
+                viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 20a6 6 0 0 0-12 0"/>
+              <circle cx="12" cy="10" r="4"/>
+              <circle cx="12" cy="12" r="10"/>
+            </svg>
+          {% endif %}
+          <span>{{ post.user.nickname }}</span>
+        </div>
+      </div>
+
+      {% if post.images.all %}
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+          {% for img in post.images.all %}
+            <img src="{{ img.image.url }}" alt="게시글 이미지" class="rounded shadow w-full">
+          {% endfor %}
+        </div>
+      {% endif %}
+      <div class="text-gray-800 whitespace-pre-line mb-35 break-keep">{{ post.content }}</div>
+
+      {% if user == post.user %}
+        <div class="flex justify-end gap-2 mb-10">
+          <a href="{% url 'posts:update' post.id %}" class="rounded-full px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+            </svg>
+          </a>
+          <form action="{% url 'posts:delete' post.id %}" method="POST" onsubmit="return confirm('삭제할까요?')">
+            {% csrf_token %}
+            <button type="submit" class="rounded-full px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      {% endif %}
+
+      <!-- 좋아요 -->
+      <div class="w-full flex justify-center my-4">
+        <div class="like-btn flex items-center gap-1 px-4 py-2 border rounded-lg cursor-pointer hover:scale-105
+                    {% if user in post.like_users.all %}
+                      border-red-500 text-red-500
+                    {% else %}
+                      border-gray-300 text-gray-500
+                    {% endif %}"
+            data-post-id="{{ post.id }}">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none"
+              viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 10v12"/>
+            <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>
+          </svg>
+          <span class="like-count font-base">{{ post.like_users.count }}</span>
+        </div>
+      </div>
+
+      <!-- 댓글 -->
+      <hr class="my-6">
+      <form action="{% url 'posts:comment_create' post.id %}" method="POST" enctype="multipart/form-data"
+            class="bg-gray-50 p-4 rounded space-y-4">
+        {% csrf_token %}
+        {{ form.content }}
+        {{ form.image }}
+        <div class="text-right"> 
+          <button type="submit" class="rounded-full px-4 py-1 bg-[#9AA6B2] text-white text-lg font-semibold hover:bg-[#BCCCDC] transition duration-200 shadow-md">
+            댓글등록
+          </button> 
+        </div>
+      </form>
+
+      <ul class="mt-8 space-y-6">
+        {% for comment in comments %}
+          <li id="comment-{{ comment.id }}" class="border-b pb-4">
+            <div class="flex justify-between text-sm text-gray-600 mb-2">
+              <div class="flex items-center space-x-1">
+                {% if comment.user.profile_image %} 
+                  <img src="{{ comment.user.profile_image.url }}" alt="프로필 이미지" class="w-8 h-8 rounded-full object-cover mr-2">
+                {% elif post.user.team %}
+                  <img src="{% static 'posts/images/detail/'|add:comment.user.team|add:'.png' %}" alt="기본 이미지" class="w-8 h-8 rounded-full object-cover mr-2">
+                {% else %}
+                  <svg xmlns="http://www.w3.org/2000/svg"
+                      class="w-8 h-8 text-gray-400 mr-2"
+                      viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 20a6 6 0 0 0-12 0"/>
+                    <circle cx="12" cy="10" r="4"/>
+                    <circle cx="12" cy="12" r="10"/>
+                  </svg>
+                {% endif %}
+                <span class="font-semibold mr-2">{{ comment.user.nickname }}</span>
+              </div>
+              <span class="text-xs text-gray-400">
+                {{ comment.updated_at|date:"y.m.d H:i" }}
+                {% if comment.is_updated %}
+                  <span class="text-blue-500">(수정됨)</span>
+                {% endif %}
+              </span>
+            </div>
+            <p class="text-gray-800 whitespace-pre-line mb-2">{{ comment.content }}</p>
+            {% if comment.image %}
+              <img src="{{ comment.image.url }}" alt="첨부 이미지" class="max-w-xs rounded shadow mb-2">
+            {% endif %}
+
+            <!-- 댓글 좋아요 -->
+            <div class="w-full flex justify-start mt-2">
+              <div class="comment-like-btn flex items-center gap-1 px-3 py-1 rounded border text-sm cursor-pointer hover:scale-105
+                          {% if user in comment.like_users.all %}
+                            text-red-500 border-red-400
+                          {% else %}
+                            text-gray-500 border-gray-300
+                          {% endif %}"
+                  data-comment-id="{{ comment.id }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 10v12"/>
+                  <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>
+                </svg>
+                <span class="comment-like-count">{{ comment.like_users.count }}</span>
+              </div>
+            </div>
+
+            <!-- 댓글 수정 -->
+            {% if edit_comment_id == comment.id %}
+              <form action="{% url 'posts:comment_update' post.id comment.id %}" method="POST"
+                    enctype="multipart/form-data" id="edit-comment-{{ comment.id }}"
+                    class="space-y-4 mt-4">
+                {% csrf_token %}
+                <textarea name="content" class="w-full p-2 border rounded">{{ comment.content }}</textarea>
+                {% if comment.image %}
+                  <div class="text-sm text-gray-500">
+                    현재 이미지: <a href="{{ comment.image.url }}" class="underline text-blue-600" target="_blank">{{ comment.image.name }}</a>
+                    <label class="inline-flex items-center space-x-2 text-sm text-red-600 ml-4">
+                      <input type="checkbox" name="image-clear">
+                      <span>이미지 삭제</span>
+                    </label>
+                  </div>
+                {% endif %}
+                <input type="file" name="image" class="block w-full text-sm">
+                <div class="flex justify-end gap-2">
+                  <button type="submit" class="px-3 py-1 bg-blue-500 text-white rounded text-sm">저장</button>
+                  <a href="{% url 'posts:detail' post.id %}#comment-{{ comment.id }}" class="px-3 py-1 bg-gray-200 rounded text-sm">취소</a>
+                </div>
+              </form>
+              <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                  setTimeout(() => {
+                    const textarea = document.querySelector('#edit-comment-{{ comment.id }} textarea');
+                    if (textarea) {
+                      textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      textarea.focus();
+                    }
+                  }, 100);
+                });
+              </script>
+            {% elif user == comment.user %}
+              <div class="flex gap-2 text-sm mt-2">
+                <a href="{% url 'posts:comment_update' post.id comment.id %}#comment-{{ comment.id }}" class="text-blue-500 hover:underline">수정</a>
+                <a href="{% url 'posts:comment_delete' post.id comment.id %}" class="text-red-500 hover:underline">삭제</a>
+              </div>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+
+      <!-- post_index -->
+      <div class="my-2 md:my-4">
+        <hr class="my-8 border-t-2 border-dashed border-gray-300">
+        <a href="{% url 'posts:post_index' %}" class="text-xl font-bold text-gray-700 px-2">다른 응원글 보기</a>
+      </div>
+      <div class="bg-neutral-50 rounded-xl shadow-sm overflow-hidden">
+        <div class="grid grid-cols-10 px-4 py-2 text-sm font-bold text-gray-600 bg-white text-center border-b border-sky-300 whitespace-nowrap max-md:text-xs">
+          <div class="col-span-1">번호</div>
+          <div class="col-span-5 text-left pl-2 max-md:col-span-5">제목</div>
+          <div class="col-span-1 text-xs">분류</div>
+          <div class="col-span-2 max-md:col-span-2">닉네임</div>
+          <div class="col-span-1 max-md:col-span-1">작성일</div>
+        </div>
+        <ul>
+          {% for number, post in page_obj %}
+            <li class="grid grid-cols-10 px-4 py-2 text-sm items-center text-center border-b bg-white border-sky-200 hover:bg-sky-100 transition max-md:text-xs">
+              <div class="col-span-1 text-gray-600 font-mono">{{ number }}</div>
+              <div class="col-span-5 text-left pl-2 max-md:col-span-5">
+                <a href="{% url 'posts:detail' post.id %}"
+                  class="block truncate max-w-full md:max-w-[500px] text-black font-semibold hover:underline underline-offset-4 decoration-wavy">
+                  {{ post.title }}
+                </a>
+              </div>
+              <div class="col-span-1 text-gray-700 text-xs">{{ post.get_category_display }}</div>
+              <div class="col-span-2 text-gray-600 max-md:col-span-2 truncate">{{ post.user.nickname }}</div>
+              <div class="col-span-1 text-gray-500 text-xs max-md:col-span-1 max-md:text-right">
+                {{ post.created_at|date:"m.d" }}
+              </div>
+            </li>
+          {% empty %}
+            <li class="text-center py-10 text-gray-400">등록된 질문이 없습니다 🥲</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <!-- 페이지네이션 -->
+      <div class="flex items-center justify-center space-x-2 my-8 text-sm text-gray-600">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}"
+            class="px-2 py-1 rounded hover:bg-gray-100">&lt;</a>
+        {% else %}
+          <span class="px-2 py-1 text-gray-300">&lt;</span>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+          {% if num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+            {% if num == page_obj.number %}
+              <span class="px-3 py-1 bg-sky-300 text-white rounded font-semibold">{{ num }}</span>
+            {% else %}
+              <a href="?page={{ num }}" class="px-3 py-1 rounded hover:bg-gray-100">{{ num }}</a>
+            {% endif %}
+          {% elif num == 1 or num == page_obj.paginator.num_pages %}
+            <a href="?page={{ num }}" class="px-3 py-1 rounded hover:bg-gray-100">{{ num }}</a>
+          {% elif num == page_obj.number|add:'-3' or num == page_obj.number|add:'3' %}
+            <span class="px-2 py-1">...</span>
+          {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}"
+            class="px-2 py-1 rounded hover:bg-gray-100">&gt;</a>
+        {% else %}
+          <span class="px-2 py-1 text-gray-300">&gt;</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 좋아요
+    document.querySelectorAll('.like-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const postId = btn.dataset.postId;
+        const res = await fetch(`/posts/${postId}/like-async`);
+        const result = await res.json();
+        const countSpan = btn.querySelector('.like-count');
+        btn.classList.toggle('text-red-500', result.status);
+        btn.classList.toggle('border-red-500', result.status);
+        btn.classList.toggle('text-gray-500', !result.status);
+        btn.classList.toggle('border-gray-300', !result.status);
+        countSpan.innerText = result.count;
+      });
+    });
+
+    document.querySelectorAll('.comment-like-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const commentId = btn.dataset.commentId;
+        const res = await fetch(`/posts/comments/${commentId}/like-async/`);
+        const result = await res.json();
+        const countSpan = btn.querySelector('.comment-like-count');
+        btn.classList.toggle('text-red-500', result.status);
+        btn.classList.toggle('border-red-400', result.status);
+        btn.classList.toggle('text-gray-500', !result.status);
+        btn.classList.toggle('border-gray-300', !result.status);
+        countSpan.innerText = result.count;
+      });
+    });
+
+    // 배경
+    document.addEventListener("DOMContentLoaded", function () {
+      const stickerRight = document.getElementById("scrollSticker");
+      const stickerLeft = document.getElementById("scrollStickerLeft");
+
+      window.addEventListener("scroll", function () {
+        const scrollY = window.scrollY;
+        if (scrollY > 350) {
+          stickerLeft.classList.remove("opacity-0", "scale-90");
+          stickerLeft.classList.add("opacity-100", "scale-100");
+        } else {
+          stickerLeft.classList.remove("transition-all", "duration-500");
+          stickerLeft.classList.add("opacity-0", "scale-90");
+          stickerLeft.classList.remove("opacity-100", "scale-100");
+        }
+        if (scrollY > 420) {
+          stickerRight.classList.remove("opacity-0", "scale-90");
+          stickerRight.classList.add("opacity-100", "scale-100");
+        } else {
+          stickerRight.classList.remove("transition-all", "duration-500");
+          stickerRight.classList.add("opacity-0", "scale-90");
+          stickerRight.classList.remove("opacity-100", "scale-100");
+        }
+        });
+    });
+  </script>
+{% endblock %}

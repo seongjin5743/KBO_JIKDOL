@@ -1,0 +1,130 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta property="og:title" content="야구 직관가는 직돌이"/>
+    <meta property="og:description" content="프로야구 일정에 따른 직관 예매와 선수 정보들을 제공해드립니다!"/>
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'favicon_high.png' %}" />
+    <title>
+        {% block title %}
+        {% endblock %}
+    </title>
+    {% load static %}
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
+    <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+    <link rel="stylesheet" href="{% static 'cal/css/calendar.css' %}">
+    <link rel="stylesheet" href="{% static 'fonts/fonts.css' %}">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+    {% block styles %}
+    {% endblock %}
+</head>
+<body x-data="{ mobileMenuOpen: false }" class="min-h-screen max-w-screen relative font-ydestreetl bg-paper overflow-x-hidden">
+    {% include '_nav.html' %}
+    {% block body %}
+    {% endblock %}
+    <footer>
+        {% block footer %}
+            <div class="text-center  pt-6 pb-4 text-xs text-gray-400 sm:text-sm select-none">
+                © 2025 직돌이. 응원하는 마음, 함께합니다!
+            </div>
+        {% endblock %}
+    </footer>
+    <script>
+        // Mobile 드롭다운
+        document.addEventListener('DOMContentLoaded', function () {
+            const toggleBtn = document.querySelector('button[aria-controls="mobile-menu"]');
+            const openIcon = toggleBtn.querySelectorAll('svg')[0];
+            const closeIcon = toggleBtn.querySelectorAll('svg')[1];
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            toggleBtn.addEventListener('click', () => {
+            const isExpanded = toggleBtn.getAttribute('aria-expanded') === 'true';
+
+            toggleBtn.setAttribute('aria-expanded', !isExpanded);
+            openIcon.classList.toggle('hidden', !isExpanded);
+            closeIcon.classList.toggle('hidden', isExpanded);
+            mobileMenu.classList.toggle('hidden');
+            });
+
+            window.addEventListener('resize', () => {
+            if (window.innerWidth >= 768) {
+                toggleBtn.setAttribute('aria-expanded', 'false');
+                openIcon.classList.remove('hidden');
+                closeIcon.classList.add('hidden');
+                mobileMenu.classList.add('hidden');
+            }
+            });
+        });
+
+        // p태그 기반 튜토리얼 
+        document.addEventListener('DOMContentLoaded', () => {
+            const path = window.location.pathname;
+            let pageKey = '';
+            if (/^\/cal\/calendar\/\d+\/?$/.test(path)) {
+                pageKey = 'visited_cal_calendar';
+            } else if (/^\/cal\/[^\/]+\/stadium_info$/.test(path)) {
+                pageKey = 'visited_stadium_info';
+            } else {
+                pageKey = `visited_${path}`;
+            }
+
+            const overlay = document.getElementById('introOverlay');
+            const steps = document.querySelectorAll('#introSteps p');
+            const finalMessage = document.getElementById('finalMessage');
+            const closeButton = document.querySelector('#finalMessage button');
+            let currentStep = 0;
+
+            if (!localStorage.getItem(pageKey)) {
+            overlay.classList.remove('hidden');
+            steps[0].classList.remove('hidden');
+            overlay.addEventListener('click', () => {
+                steps[currentStep].classList.add('hidden');
+                if (pageKey === 'visited_stadium_info') {
+                    switch (currentStep) {
+                        case 1:
+                            const seatInfo = document.getElementById('seat_info');
+                            if (seatInfo) seatInfo.scrollIntoView({ behavior: 'smooth' });
+                            break;
+                        case 2:
+                            const parkingInfo = document.getElementById('parkinglot_info');
+                            if (parkingInfo) parkingInfo.scrollIntoView({ behavior: 'smooth' });
+                            break;
+                        case 3:
+                            const restaurantInfo = document.getElementById('restaurant_info');
+                            if (restaurantInfo) restaurantInfo.scrollIntoView({ behavior: 'smooth' });
+                            break;
+                    }
+                } else if (pageKey === 'visited_cal_calendar') {
+                    switch (currentStep) {
+                        case 2:
+                            const keyPlayer = document.getElementById('keyplayer');
+                            if (keyPlayer) keyPlayer.scrollIntoView({ behavior: 'smooth' });
+                            break;
+                        case 5:
+                            const legendText = document.getElementById('legend-text');
+                            if (legendText) legendText.scrollIntoView({ behavior: 'smooth' });
+                            break;
+                    }
+                }
+
+                currentStep++;
+                if (currentStep < steps.length) {
+                steps[currentStep].classList.remove('hidden');
+                } else {
+                finalMessage.classList.remove('hidden');
+                }
+            });
+            }
+
+            window.closeIntro = () => {
+                overlay.classList.add('hidden');
+                localStorage.setItem(pageKey, 'true');
+            };
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}
+  직관 | 직돌이
+{% endblock %}
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'cal/css/user_games.css' %}">
+{% endblock %}
+
+{% block body %}
+  <div class="min-h-screen pt-8 text-gray-800 bg-cover bg-center bg-no-repeat bg-fixed"
+        style="background-image: url('{% static 'cal/images/user_games/' %}{{ user.team }}.png')">
+    <div class="max-w-5xl mx-auto px-">
+      <h1 class="px-4 font-black-han text-5xl md:text-7xl drop-shadow-lg high-{{user.team}}">{{ user.team|team_name }} 직관 전적</h1>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-10">
+        <!-- 유저 직관 전적 -->
+        <div class="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xl hover:scale-[1.02] transition">
+          <h2 class="text-black-500 mb-4 font-ydestreetb text-base sm:text-lg md:text-xl">📋 {{ user.nickname }}님의 직관 전적</h2>
+          <ul class="pl-6 text-lg space-y-1 text-base sm:text-sm md:text-lg">
+            {% for game, opponent, result in game_data %}
+              <a href="{% url 'cal:lineup' game.id %}">
+                <li class="text-sm md:text-lg">{{ game.date|date:"y. n. j." }} vs {{ opponent }}:
+                  <span class="{% if result == '승' %}text-blue-500{% else %}text-red-500{% endif %}">{{ result }}</span>
+                </li>
+              </a>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <!-- 전체유저 승률 순위 -->
+        <div class="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xl hover:scale-[1.02] transition">
+          <h2 class="text-black-500 mb-4 font-ydestreetb text-base sm:text-lg md:text-xl">🏆 직관 승률</h2>
+          <div class="rounded-2xl shadow-xl">
+            <table class="w-full text-center table-auto border-collapse text-sm md:text-lg">
+              <thead id="ranking-head">
+                <tr>
+                  <th class="py-2 px-2 border border-white rounded-tl-2xl" style="background-color: #FFDCDC;">순위</th>
+                  <th class="py-2 px-2 border border-white" style="background-color: #FFDCDC;">닉네임</th>
+                  <th class="py-2 px-2 border border-white" style="background-color: #FFDCDC;">승률</th>
+                  <th class="py-2 px-2 border border-white rounded-tr-2xl" style="background-color: #FFDCDC;">전적</th>
+                </tr>
+              </thead>
+              <tbody id="ranking-body">
+                {% for user in all_users_winning_percent %}
+                  <tr class="hover:bg-gray-100 {% if forloop.counter > 5 %}hidden{% endif %}">
+                    <td class="py-2 px-2 border border-white {% if forloop.last %}rounded-bl-2xl{% endif %}" style="background-color: #FFF2EB;">
+                      {{ forloop.counter }}
+                    </td>
+                    <td class="py-2 px-2 border border-white scroll-cell" style="background-color: #FFF2EB;">{{ user.nickname }}</td>
+                    <td class="py-2 px-2 border border-white" style="background-color: #FFF2EB;">{{ user.winning_percent }}%</td>
+                    <td class="py-2 px-2 border border-white scroll-cell {% if forloop.last %}rounded-br-2xl{% endif %}" style="background-color: #FFF2EB;">
+                      {{ user.win_count }}승 / {{ user.total_games }}경기
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <!-- 더보기 버튼 -->
+          <div class="text-center mt-4 flex justify-center gap-4">
+            <div id="expandBtn" class="cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke-width="1.5"
+                  stroke="currentColor"
+                  class="w-6 h-6 text-gray-500 hover:scale-105 text-blue-700 transition duration-200">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="m4.5 5.25 7.5 7.5 7.5-7.5m-15 6 7.5 7.5 7.5-7.5" />
+              </svg>
+            </div>
+            <div id="collapseBtn" class="cursor-pointer hidden">
+              <svg xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke-width="1.5"
+                  stroke="currentColor"
+                  class="w-6 h-6 text-gray-500 hover:scale-105 text-blue-700 transition duration-200">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="m4.5 18.75 7.5-7.5 7.5 7.5" />
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="m4.5 12.75 7.5-7.5 7.5 7.5" />
+              </svg>
+            </div>
+          </div>
+        </div>
+        
+        <div class="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xl hover:scale-[1.02] transition">
+          <h2 class="text-black-500 mb-4 font-ydestreetb text-base sm:text-lg md:text-xl">🏆 개인 구장별 직관 승률</h2>
+          <div class="overflow-x-auto rounded-2xl shadow-xl">
+            <table class="w-full text-center table-auto border-collapse text-sm md:text-lg">
+              <thead>
+                <tr>
+                  <th class="py-2 px-4 border border-white rounded-tl-2xl" style="background-color: #FFDCDC;">순위</th>
+                  <th class="py-2 px-4 border border-white" style="background-color: #FFDCDC;">구장</th>
+                  <th class="py-2 px-4 border border-white" style="background-color: #FFDCDC;">승률</th>
+                  <th class="py-2 px-4 border border-white" style="background-color: #FFDCDC;">전적</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for stat in stadium_stats %}
+                  <tr>
+                    <td class="py-2 px-4 border border-white {% if forloop.last %}rounded-bl-2xl{% endif %}" style="background-color: #FFF2EB;">{{ forloop.counter }}</td>
+                    <td class="py-2 px-4 border border-white" style="background-color: #FFF2EB;">{{ stat.stadium }}</td>
+                    <td class="py-2 px-4 border border-white" style="background-color: #FFF2EB;">{{ stat.percent }}%</td>
+                    <td class="py-2 px-4 border border-white scroll-cell {% if forloop.last %}rounded-br-2xl{% endif %}" style="background-color: #FFF2EB;">{{ stat.wins }}승 / {{ stat.total }}경기</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 데스크탑 튜토리얼 -->
+  <div id="introOverlay" class="fixed grid inset-0 bg-black/40 z-100 cursor-pointer hidden">
+    <div class="text-white pt-24">
+      <div id="introSteps" class="flex flex-col md:flex-row gap-6 px-4">
+        <p class="p-4 mx-auto bg-white/30 backdrop-blur-sm rounded-lg md:absolute md:left-1/2 md:top-[270px] md:-translate-x-1/2 hidden select-none">
+          <strong class="text-2xl">직관 전적</strong>게시판을 소개합니다!<br><br>
+          나의 직관 전적 승률과<br>
+          다른 사람들의 전적 승률도 확인해보세요!
+        </p>
+      </div>
+    </div>
+    <div id="finalMessage" class="bg-white/70 backdrop-blur-sm p-6 rounded-lg text-center max-w-md shadow-xl absolute left-1/2 top-[300px] -translate-x-1/2 hidden select-none">
+      <p class="p-2">
+          주요 기능들을 모두 살펴보셨어요!
+      </p>
+      <button onclick="closeIntro()" class="mt-2 px-4 py-2 bg-gray-600 text-white rounded hover:bg-blue-700">
+          다시 보지 않기
+      </button>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const rows = document.querySelectorAll("#ranking-body tr");
+      const expandBtn = document.getElementById("expandBtn");
+      const collapseBtn = document.getElementById("collapseBtn");
+
+      let visibleCount = 5;
+
+      // 초기: 5개만 보임
+      rows.forEach((row, index) => {
+        if (index >= visibleCount) row.classList.add("hidden");
+      });
+
+      collapseBtn.classList.add("hidden");
+
+      // 펼치기
+      expandBtn.addEventListener("click", function () {
+        const nextCount = visibleCount + 5;
+
+        for (let i = visibleCount; i < nextCount && i < rows.length; i++) {
+          rows[i].classList.remove("hidden");
+        }
+
+        visibleCount = nextCount;
+
+        if (visibleCount > 5) {
+          collapseBtn.classList.remove("hidden");
+        }
+
+        // 다 보이면 펼치기 숨김
+        if (visibleCount >= rows.length) {
+          expandBtn.classList.add("hidden");
+        }
+      });
+
+      // 접기
+      collapseBtn.addEventListener("click", function () {
+        const newVisibleCount = Math.max(5, visibleCount - 5);
+
+        for (let i = newVisibleCount; i < rows.length; i++) {
+          rows[i].classList.add("hidden");
+        }
+
+        visibleCount = newVisibleCount;
+
+        if (visibleCount <= 5) {
+          collapseBtn.classList.add("hidden");
+        }
+
+        //  펼치기 버튼 다시 보여주기
+        expandBtn.classList.remove("hidden");
+      });
+    });
+  </script>
+  {% block footer %}{% endblock %}
+{% endblock %}

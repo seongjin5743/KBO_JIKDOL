@@ -1,0 +1,86 @@
+{% load static %}
+{% load custom_filters %}
+<!-- 유저 응원팀 타자 카드 -->
+<div class="flex">
+    <div class="w-fit cursor-pointer flex flex-col items-center relative" data-modal-target="modal-face"
+        data-player-name="{{ lineup.hitter.player_name }}"
+        data-player-id="{{ lineup.hitter.player_id }}"
+        data-avg="{{ lineup.hitter.AVG }}"
+        data-g="{{ lineup.hitter.G }}"
+        data-pa="{{ lineup.hitter.PA }}"
+        data-ab="{{ lineup.hitter.AB }}"
+        data-r="{{ lineup.hitter.R }}"
+        data-h="{{ lineup.hitter.H }}"
+        data-hr="{{ lineup.hitter.HR }}"
+        data-rbi="{{ lineup.hitter.RBI }}"
+        data-bb="{{ lineup.hitter.BB }}"
+        data-so="{{ lineup.hitter.SO }}"
+        data-obp="{{ lineup.hitter.OBP }}"
+        data-slg="{{ lineup.hitter.SLG }}"
+        data-ops="{{ lineup.hitter.OPS }}"
+        data-sb="{{ lineup.hitter.SB }}"
+        data-cs="{{ lineup.hitter.CS }}">
+        <img src="https://sports-phinf.pstatic.net/player/kbo/default/{{ lineup.hitter.player_id }}.png?type=w150"
+            alt="{{ lineup.hitter.player_name }}"
+            class="mx-2 w-[clamp(4rem,6vw,6rem)] transform transition-all hover:-translate-y-1 duration-300 shadow-lg hover:shadow-2xl">
+        <div class="flex items-center mt-1 space-x-1 relative group">
+            <img id="style-icon" src="{% static 'cal/images/icon/hitter_icon/' %}{{ lineup.hitter.style }}.svg" class="w-8 h-8 -mt-10 -left-2 absolute z-10 rounded-br-2xl cursor-pointer">
+            <!-- 툴팁 박스 -->
+            <div class="opacity-0 w-max max-w-xs bg-black text-white text-center text-xs rounded-lg py-2 px-3 absolute z-20 group-hover:opacity-100 bottom-full left-1/2 -translate-x-1/2 mb-2 pointer-events-none">
+                {{ lineup.hitter|style_description }}
+                <svg class="absolute text-black h-2 w-full left-0 top-full" viewBox="0 0 255 255">
+                    <polygon class="fill-current" points="0,0 127.5,127.5 255,0"/>
+                </svg>
+            </div>
+            <p class="text-right w-[clamp(4rem,6vw,6rem)]">{{ lineup.hitter.player_name }}</p>
+        </div>
+    </div>
+</div>
+<div id="my_hstat_bar" class="w-56">
+    <div class="flex items-center">
+        <span class="ml-2 w-13 text-[clamp(0.6rem,2vw,1.0rem)]">파워</span>
+        <div class="bg-gray/100 h-5 flex-1 flex-grow min-w-32">
+            <div class="bar-style h-full rounded -mask-linear-50 mask-linear-from-20% mask-linear-to-100%"
+                style="width: {{ lineup.hitter.power|percent }}%;"></div>
+        </div>
+        <span>{{ lineup.hitter.power|percent }}</span>
+    </div>
+    <div class="flex items-center">
+        <span class="ml-2 w-13 text-[clamp(0.6rem,2vw,1.0rem)]">컨택</span>
+        <div class="bg-gray/100 h-5 flex-1 flex-grow">
+            <div class="bar-style h-full rounded -mask-linear-50 mask-linear-from-20% mask-linear-to-100%" style="width: {{ lineup.hitter.contact|percent }}%;"></div>
+        </div>
+        <span class="ml-3">{{ lineup.hitter.contact|percent }}</span>
+    </div>
+    <div class="flex items-center">
+        <span class="ml-2 w-13 text-[clamp(0.6rem,2vw,1.0rem)]">스피드</span>
+        <div class="bg-gray/100 h-5 flex-1 flex-grow">
+            <div class="bar-style h-full rounded -mask-linear-50 mask-linear-from-20% mask-linear-to-100%" style="width: {{ lineup.hitter.speed|percent }}%;"></div>
+        </div>
+        <span class="ml-3">{{ lineup.hitter.speed|percent }}</span>
+    </div>
+    <div class="flex items-center">
+        <span class="ml-2 w-13 text-[clamp(0.6rem,2vw,1.0rem)]">선구안</span>
+        <div class="bg-gray/100 h-5 flex-1 flex-grow">
+            <div class="bar-style h-full rounded -mask-linear-50 mask-linear-from-20% mask-linear-to-100%" style="width: {{ lineup.hitter.batting_eye|percent }}%;"></div>
+        </div>
+        <span class="ml-3">{{ lineup.hitter.batting_eye|percent }}</span>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const bars = document.querySelectorAll('.bar-style');
+        bars.forEach(bar => {
+            const widthPercent = parseFloat(bar.style.width);
+            bar.classList.remove('bg-blue-300', 'bg-blue-500', 'bg-purple-500');
+            if (widthPercent >= 90) {
+                bar.classList.add('bg-purple-500');
+            } else if (widthPercent >= 80) {
+                bar.classList.add('bg-blue-500');
+            } else {
+                bar.classList.add('bg-blue-300');
+            }
+        });
+    });
+</script>

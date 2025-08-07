@@ -1,0 +1,449 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}
+    라인업 | 직돌이
+{% endblock %}
+
+{% block body %}
+    <div class="flex justify-center flex-col lg:flex-row">
+        <div class="bg-[url('/static/cal/images/bg/peeledpaper1.png')] bg-repeat-y bg-contain w-[30px] lg:w-[50px] translate-x-0 lg:translate-x-8 min-h-full rotate-180"></div>
+            {% if has_lineup and game and user_lineup|length >= 3 and opponent_lineup|length >= 3 %}
+                {% if game %}
+                    <div class="flex flex-col items-center w-full max-w-7xl p-4 sm:px-6 lg:px-8 bg-white">
+                        <div id="top" class="w-full py-4 flex flex-col sm:flex-row items-center justify-between">
+                            <div id="scorebar" class="w-full sm:flex-grow sm:pl-20">
+                                {% include '_scorebar.html' %}
+                            </div>
+                            <button id="attendance-btn" type="button" style="background: none; border: none; padding: 0;">
+                                {% if request.user in game.attendance_users.all %}
+                                    <img id="attendance-icon" src="{% static 'cal/images/icon/watch.png' %}" alt="간 경기" class="w-16 h-16 sm:w-20 sm:h-20 transition-transform hover:scale-110">
+                                {% else %}
+                                    <img id="attendance-icon" src="{% static 'cal/images/icon/notwatch.png' %}" alt="안간 경기" class="w-16 h-16 sm:w-20 sm:h-20 transition-transform hover:scale-110">
+                                {% endif %}
+                            </button>
+                        </div>
+                        {% if show_best_player %}
+                            <div class="w-full flex justify-center my-3">
+                                <div class="border border-yellow-400 rounded-lg px-6 py-4 shadow text-center">
+                                    <p id="keyplayer" class="text-lg font-bold">
+                                        {% if is_today_best %}
+                                            ✨ 오늘의 수훈선수 ✨
+                                        {% else %}
+                                            ✨ 오늘의 키플레이어 ✨
+                                        {% endif %}
+                                    </p>
+                                    <p class="text-xl text-gray-900 mt-2">
+                                        <img src="https://sports-phinf.pstatic.net/player/kbo/default/{{ best_player.player_id }}.png?type=w150" class="mx-auto mb-2">
+                                        <span class="text-lg text-black">{{ best_player_name }}</span>
+                                    </p>
+                                </div>
+                            </div>
+                        {% endif %}
+                        <button id="toggle-legend-btn"
+                            class="flex items-center text-sm text-gray-600 hover:text-blue-800 transition duration-200">
+                            <svg id="legend-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                            <span id="legend-text" class="p-2">설명 보기</span>
+                        </button>
+                        <!-- 범례 (처음엔 숨김) -->
+                        <div id="legend-box" class="grid grid-cols-2 w-full border border-gray-300 rounded-lg p-4 mb-6 bg-gray-50 text-sm text-gray-700 hidden">
+                            <!-- 타자 유형 -->
+                            <div class="m-3 text-base">
+                                <h3 class="font-bold mb-3">타자 유형</h3>
+                                <ul class="space-y-4">
+                                    <li class="flex items-center gap-4">
+                                        <img src="{% static 'cal/images/icon/hitter_icon/0.svg' %}" alt="파워형" class="w-10 h-10">
+                                        <span><strong>파워형</strong>: 홈런을 잘치는 선수</span>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <img src="{% static 'cal/images/icon/hitter_icon/1.svg' %}" alt="스피드형" class="w-10 h-10">
+                                        <span><strong>스피드형</strong>: 달리기가 빨라 도루를 잘하는 선수</span>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <img src="{% static 'cal/images/icon/hitter_icon/2.svg' %}" alt="타격형" class="w-10 h-10">
+                                        <span><strong>타격형</strong>: 공을 잘 맞히는 선수</span>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <img src="{% static 'cal/images/icon/hitter_icon/3.svg' %}" alt="선구안형" class="w-10 h-10">
+                                        <span><strong>선구안형</strong>: 공을 잘 보는 선수</span>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <img src="{% static 'cal/images/icon/hitter_icon/4.svg' %}" alt="노멀형" class="w-10 h-10">
+                                        <span><strong>노멀형</strong>: 기록이 평범한 선수</span>
+                                    </li>
+                                </ul>
+                            </div>
+                            <!-- 투수 유형 -->
+                            <div class="m-3 text-base">
+                                <h3 class="font-bold text-base mb-3">투수 유형</h3>
+                                <ul class="space-y-4">
+                                    <li class="flex items-center gap-4">
+                                        <img src="{% static 'cal/images/icon/pitcher_icon/0.svg' %}" alt="구속형" class="w-10 h-10">
+                                        <span><strong>구속형</strong>: 구속이 빠른 선수</span>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <img src="{% static 'cal/images/icon/pitcher_icon/1.svg' %}" alt="제구형" class="w-10 h-10">
+                                        <span><strong>제구형</strong>: 공을 정확하게 제어하는 선수</span>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <img src="{% static 'cal/images/icon/pitcher_icon/2.svg' %}" alt="체력형" class="w-10 h-10">
+                                        <span><strong>체력형</strong>: 긴 시간 동안 던지는 선수</span>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <img src="{% static 'cal/images/icon/pitcher_icon/3.svg' %}" alt="노멀형" class="w-10 h-10">
+                                        <span><strong>노멀형</strong>: 기록이 평범한 선수</span>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="m-3 text-base">
+                                <h3 class="font-bold text-base mb-3">타자 스탯</h3>
+                                <ul class="space-y-4">
+                                    <li class="flex items-center gap-4">
+                                        <span><strong>파워: </strong>배팅 파워를 나타내는 수치</span>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <span><strong>컨택: </strong>공을 정확하게 맞히는 정교함을 나타내는 수치</span>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <span><strong>스피드: </strong>주루 능력을 나타내는 수치</span>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <span><strong>선구안: </strong>스트라이크와 볼을 잘 구분하고, 좋은 공을 골라치는 능력</span>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="m-3 text-base">
+                                <h3 class="font-bold text-base mb-3">투수 스탯</h3>
+                                <ul class="space-y-4">
+                                    <li class="flex items-center gap-4">
+                                        <span><strong>체력: </strong>투구수가 많아져도 구속/제구력이 유지되는 수치</span>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <span><strong>구속: </strong>직구 평균 구속에 따른 빠른 공을 던질 수 있는 수치</span>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <span><strong>제구: </strong>공을 원하는 곳에 정확히 던질 수 있는 능력</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- 라인업 -->
+                        <div id="lineups" class="w-full grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div class="pr-2">
+                                {% for lineup in user_lineup %}
+                                    {% with record=latest_daily_stats|get_item:lineup.hitter.player_id %}
+                                        {% if lineup.batting_order == 1 %}
+                                            <div class="flex flex-col items-center">
+                                                {% include '_my_pcard.html' %}
+                                                {% with p_record=latest_pitcher_stats|get_item:lineup.pitcher.player_id %}
+                                                    {% if p_record %}
+                                                        <div class="text-xs text-gray-700 mt-1 text-center">
+                                                            {% if p_record.date == gameday %}<span class="text-green-600">오늘 기록</span>:{% else %}<span class="text-gray-500">지난 기록</span>:{% endif %}
+                                                            {{ p_record.IP }}이닝 / {{ p_record.H }}피안타 / {{ p_record.R }}실점 / {{ p_record.ER }}자책 / {{ p_record.BB }}볼넷 / {{ p_record.SO }}삼진 / {{ p_record.HR }}피홈런 / {{ p_record.NP }}투구수
+                                                        </div>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </div>
+                                                {% with recs=rec_pitchers_dict|get_item:lineup.pitcher.player_id %}
+                                                    {% if recs %}
+                                                        <div class="text-xs text-gray-700 mt-1 text-center">
+                                                            <span class="text-green-600">추천 투수:</span>
+                                                            {% for pid, name in recs %}
+                                                                <a href="https://m.sports.naver.com/player/index?playerId={{pid}}&category=kbo&tab=record&from=sports" target="_blank" class="underline hover:text-blue-800">
+                                                                    {{ name }}
+                                                                </a>{% if not forloop.last %}, {% endif %}
+                                                            {% endfor %}
+                                                        </div>
+                                                    {% endif %}
+                                                {% endwith %}
+                                        {% else %}
+                                            <div class="flex flex-col items-start min-w-full">
+                                                <div class="flex items-center">
+                                                    <span class="text-sm mr-1">{{ lineup.batting_order|add:"-1" }}</span>
+                                                    {% include '_my_hcard.html' %}
+                                                </div>
+                                                {% if record %}
+                                                    <div class="text-xs text-gray-700 ml-6">
+                                                        {% if record.date == gameday %}<span class="text-green-600">오늘 기록</span>:{% else %}<span class="text-gray-500">지난 기록</span>:{% endif %}
+                                                        {{record.AB}}타수 / {{record.R}}득점 / {{ record.H }}안타 / {{ record.RBI }}타점 / {{ record.HR }}홈런 / {{ record.BB }}볼넷 / {{ record.SO }}삼진 / {{ record.SB }}도루
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                                {% with recs=rec_hitters_dict|get_item:lineup.hitter.player_id %}
+                                                    {% if recs %}
+                                                        <div class="text-xs text-gray-700 mt-1 text-left">
+                                                            <span class="text-green-600">추천 타자:</span>
+                                                            {% for pid, name in recs %}
+                                                                <a href="https://m.sports.naver.com/player/index?playerId={{pid}}&category=kbo&tab=record&from=sports" target="_blank" class="underline hover:text-blue-800">
+                                                                    {{ name }}
+                                                                </a>{% if not forloop.last %}, {% endif %}
+                                                            {% endfor %}
+                                                        </div>
+                                                    {% endif %}
+                                                {% endwith %}
+                                        {% endif %}
+                                    {% endwith %}
+                                {% endfor %}
+                            </div>
+                            <div class="pl-2">
+                                {% for lineup in opponent_lineup %}
+                                    {% with record=latest_daily_stats|get_item:lineup.hitter.player_id %}
+                                        {% if lineup.batting_order == 1 %}
+                                            <div class="flex flex-col items-center">
+                                                {% include '_your_pcard.html' %}
+                                                {% with p_record=latest_pitcher_stats|get_item:lineup.pitcher.player_id %}
+                                                    {% if p_record %}
+                                                        <div class="text-xs text-gray-700 mt-1 text-center">
+                                                            {% if p_record.date == gameday %}<span class="text-green-600">오늘 기록</span>:{% else %}<span class="text-gray-500">지난 기록</span>:{% endif %}
+                                                            {{ p_record.IP }}이닝 / {{ p_record.H }}피안타 / {{ p_record.R }}실점 / {{ p_record.ER }}자책 / {{ p_record.BB }}볼넷 / {{ p_record.SO }}삼진 / {{ p_record.HR }}피홈런 / {{ p_record.NP }}투구수
+                                                        </div>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </div>
+                                                {% with recs=rec_opponent_pitchers_dict|get_item:lineup.pitcher.player_id %}
+                                                    {% if recs %}
+                                                        <div class="text-xs text-gray-700 mt-1 text-center">
+                                                            <span class="text-green-600">추천 투수:</span>
+                                                            {% for pid, name in recs %}
+                                                                <a href="https://m.sports.naver.com/player/index?playerId={{pid}}&category=kbo&tab=record&from=sports" target="_blank" class="underline hover:text-blue-800">
+                                                                    {{ name }}
+                                                                </a>{% if not forloop.last %}, {% endif %}
+                                                            {% endfor %}
+                                                        </div>
+                                                    {% endif %}
+                                                {% endwith %}
+                                        {% else %}
+                                            <div class="flex flex-col items-end min-w-full">
+                                                <div class="flex items-center justify-end">
+                                                    {% include '_your_hcard.html' %}
+                                                    <span class="text-sm ml-1">{{ lineup.batting_order|add:"-1" }}</span>
+                                                </div>
+                                                {% if record %}
+                                                    <div id="today_stats" class="text-xs text-gray-700 mr-6 text-right">
+                                                        {% if record.date == gameday %}<span class="text-green-600">오늘 기록</span>:{% else %}<span class="text-gray-500">지난 기록</span>:{% endif %}
+                                                        {{record.AB}}타수 / {{record.R}}득점 / {{ record.H }}안타 / {{ record.RBI }}타점 / {{ record.HR }}홈런 / {{ record.BB }}볼넷 / {{ record.SO }}삼진 / {{ record.SB }}도루
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                                {% with recs=rec_opponent_hitters_dict|get_item:lineup.hitter.player_id %}
+                                                    {% if recs %}
+                                                        <div class="text-xs text-gray-700 mr-6 text-right">
+                                                            <span class="text-green-600">추천 타자:</span>
+                                                            {% for pid, name in recs %}
+                                                                <a href="https://m.sports.naver.com/player/index?playerId={{pid}}&category=kbo&tab=record&from=sports" target="_blank" class="underline hover:text-blue-800">
+                                                                    {{ name }}
+                                                                </a>{% if not forloop.last %}, {% endif %}
+                                                            {% endfor %}
+                                                        </div>
+                                                    {% endif %}
+                                                {% endwith %}
+                                        {% endif %}
+                                    {% endwith %}
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- 선수별 상세정보 모달 -->
+                        <div id="modal-face" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center">
+                            <div class="bg-white rounded-lg p-6 w-[320px] shadow-lg relative">
+                                <button id="modal-close" class="absolute top-2 right-2 text-gray-500 hover:text-black text-xl">&times;</button>
+                                <h2 class="text-xl font-bold mb-4 text-center" id="modal-player-name">선수 이름</h2>
+                                <img id="modal-player-img" src="" alt="선수 이미지" class="w-32 mx-auto mb-4">
+                                <table id="modal-batter-stats" class="w-full text-sm text-left text-gray-700">
+                                    <tbody>
+                                        <tr><th class="pr-2 py-1">타율</th><td id="modal-player-avg"></td></tr>
+                                        <tr><th class="pr-2 py-1">경기수</th><td id="modal-player-g"></td></tr>
+                                        <tr><th class="pr-2 py-1">타석</th><td id="modal-player-pa"></td></tr>
+                                        <tr><th class="pr-2 py-1">타수</th><td id="modal-player-ab"></td></tr>
+                                        <tr><th class="pr-2 py-1">득점</th><td id="modal-player-r"></td></tr>
+                                        <tr><th class="pr-2 py-1">안타</th><td id="modal-player-h"></td></tr>
+                                        <tr><th class="pr-2 py-1">홈런</th><td id="modal-player-hr"></td></tr>
+                                        <tr><th class="pr-2 py-1">타점</th><td id="modal-player-rbi"></td></tr>
+                                        <tr><th class="pr-2 py-1">볼넷</th><td id="modal-player-bb"></td></tr>
+                                        <tr><th class="pr-2 py-1">삼진</th><td id="modal-player-so"></td></tr>
+                                        <tr><th class="pr-2 py-1">출루율</th><td id="modal-player-obp"></td></tr>
+                                        <tr><th class="pr-2 py-1">장타율</th><td id="modal-player-slg"></td></tr>
+                                        <tr><th class="pr-2 py-1">OPS</th><td id="modal-player-ops"></td></tr>
+                                        <tr><th class="pr-2 py-1">도루</th><td id="modal-player-sb"></td></tr>
+                                        <tr><th class="pr-2 py-1">도실</th><td id="modal-player-cs"></td></tr>
+                                    </tbody>
+                                </table>
+                                <table id="modal-pitcher-stats" class="w-full text-sm text-left text-gray-700 hidden">
+                                    <tbody>
+                                        <tr><th class="pr-2 py-1">ERA</th><td id="modal-pitcher-era"></td></tr>
+                                        <tr><th class="pr-2 py-1">경기수</th><td id="modal-pitcher-g"></td></tr>
+                                        <tr><th class="pr-2 py-1">승-패</th><td><span id="modal-pitcher-w"></span>-<span id="modal-pitcher-l"></span></td></tr>
+                                        <tr><th class="pr-2 py-1">세이브/홀드</th><td><span id="modal-pitcher-sv"></span>/<span id="modal-pitcher-hld"></span></td></tr>
+                                        <tr><th class="pr-2 py-1">WHIP</th><td id="modal-pitcher-whip"></td></tr>
+                                        <tr><th class="pr-2 py-1">이닝</th><td id="modal-pitcher-ip"></td></tr>
+                                        <tr><th class="pr-2 py-1">탈삼진</th><td id="modal-pitcher-so"></td></tr>
+                                        <tr><th class="pr-2 py-1">볼넷</th><td id="modal-pitcher-bb"></td></tr>
+                                        <tr><th class="pr-2 py-1">실점</th><td id="modal-pitcher-r"></td></tr>
+                                        <tr><th class="pr-2 py-1">자책점</th><td id="modal-pitcher-er"></td></tr>
+                                        <tr><th class="pr-2 py-1">피안타율</th><td id="modal-pitcher-avg"></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="flex flex-col items-center w-full max-w-7xl px-4 sm:px-6 lg:px-8 bg-white min-h-screen">
+                    <div id="scorebar" class="w-full py-4">
+                        {% include '_scorebar.html' %}
+                    </div>
+                    <div class="text-center mt-10 text-red-500 text-lg sm:text-xl">
+                        ⚠️ 라인업이 아직 등록되지 않았습니다.
+                    </div>
+                    {% if gameday in booking_dates %}
+                        예매 가능날짜입니다
+                    {% endif %}
+                </div>
+            {% endif %}
+            <div class="bg-[url('/static/cal/images/bg/peeledpaper1.png')] bg-repeat-y bg-contain w-[30px] lg:w-[50px] -translate-x-0 lg:-translate-x-8 min-h-full"></div>
+        </div>
+    </div>
+
+    <!-- 데스크탑 튜토리얼 -->
+    <div id="introOverlay" class="fixed grid inset-0 bg-black/40 z-100 cursor-pointer hidden">
+        <div class="text-white pt-24">
+            <div id="introSteps" class="flex flex-col md:flex-row gap-6 px-4">
+                <p class="p-4 mx-auto bg-white/30 backdrop-blur-sm rounded-lg md:absolute md:left-1/2 top-[270px] md:-translate-x-1/2 hidden select-none">
+                    <strong class="text-2xl">라인업</strong>을 소개합니다!<br>
+                    이 곳에서는 경기 결과, 당일 선발 라인업을 확인할 수 있어요.<br>
+                </p>
+                <p class="p-4 mx-auto bg-white/30 backdrop-blur-sm rounded-lg md:absolute md:left-1/2 top-[270px] md:-translate-x-1/2 hidden select-none">
+                    이미 <strong class="text-2xl">종료된 경기</strong>라면<br>
+                    <strong>선발 라인업</strong>과 <strong>경기 결과</strong>를 확인할 수 있어요.<br>
+                </p>
+                <p class="p-4 mx-auto bg-white/30 backdrop-blur-sm rounded-lg md:absolute md:left-5/7 top-[270px] hidden select-none">
+                    해당 경기를 <strong class="text-2xl">직접 관람</strong>했다면,<br>
+                    <strong>버튼</strong>을 눌러 표시해주세요<br>
+                    기록이 모이면 내가 <strong>승리요정</strong>인지<br>
+                    마스코트를 통해서 알 수 있어요.<br><br>
+                    '직관 ON'으로 표시되어있으면 내가 간 경기,<br>
+                    '직관 OFF'로 표시되어있으면 가지 않은 경기예요.
+                </p>
+                <p class="p-4 mx-auto bg-white/30 backdrop-blur-sm rounded-lg md:absolute md:left-1/2 top-[300px] md:-translate-x-1/2 hidden select-none">
+                    경기 전이라면, 눈여겨봐야 할 승부의 변수!<br>
+                    오늘의 <strong class="text-2xl">키 플레이어</strong>를 확인해보세요.<br>
+                    이 선수가 움직이면 경기의 흐름이 바뀝니다.
+                </p>
+                <p class="p-4 mx-auto bg-white/30 backdrop-blur-sm rounded-lg md:absolute md:left-1/2 top-[300px] md:-translate-x-1/2 hidden select-none">
+                    경기 후라면, 경기에서 가장 빛난 주인공!<br>
+                    <strong class="text-2xl">수훈 선수</strong>를 확인해보세요<br>
+                    팬들의 환호를 이끌어낸 최고의 활약! 바로 이 선수였습니다!
+                </p>
+                <p class="p-4 mx-auto bg-white/30 backdrop-blur-sm rounded-lg md:absolute md:left-1/2 top-[330px] md:-translate-x-1/2 hidden select-none">
+                    <strong class="text-2xl">설명 보기</strong> 토글을 눌러보시면<br>
+                    선수마다 붙은 <strong>스티커</strong>의 설명을 볼 수 있어요.<br>
+                </p>
+                <p class="p-4 mx-auto bg-white/30 backdrop-blur-sm rounded-lg md:absolute md:left-1/2 top-[200px] md:-translate-x-1/2 hidden select-none">
+                    직돌이만의 <strong class="text-2xl">선수 스탯</strong>을 통해 이 선수의 능력치도 쉽게 알 수 있어요.<br>
+                    관심있는 선수의 플레이 스타일을 확인해보세요!
+                </p>
+                <p class="p-4 mx-auto bg-white/30 backdrop-blur-sm rounded-lg md:absolute md:left-3/11 top-[300px] md:-translate-x-1/2 hidden select-none">
+                    <strong class="text-2xl">오늘 기록</strong>은 경기 당일의 기록이예요.<br>
+                    당신이 주목한 선수, 어떤 활약을 했는지 확인해보세요.
+                </p>
+            </div>
+        </div>
+        <div id="finalMessage" class="bg-white/70 backdrop-blur-sm p-6 rounded-lg text-center max-w-md shadow-xl absolute left-1/2 top-[300px] -translate-x-1/2 hidden select-none">
+            <p class="p-2">
+                주요 기능들을 모두 살펴보셨어요!
+            </p>
+            <button onclick="closeIntro()" class="mt-2 px-4 py-2 bg-gray-600 text-white rounded hover:bg-blue-700">
+                다시 보지 않기
+            </button>
+        </div>
+    </div>
+    <script>
+    // 모달 열기 이벤트
+    document.querySelectorAll('[data-modal-target]').forEach(el => {
+        el.addEventListener('click', () => {
+            const playerName = el.getAttribute('data-player-name');
+            const playerId = el.getAttribute('data-player-id');
+            const type = el.getAttribute('data-type');
+
+            document.getElementById('modal-player-name').textContent = playerName;
+            document.getElementById('modal-player-img').src = `https://sports-phinf.pstatic.net/player/kbo/default/${playerId}.png?type=w150`;
+
+            if (type === 'pitcher') {
+                document.getElementById('modal-batter-stats').classList.add('hidden');
+                document.getElementById('modal-pitcher-stats').classList.remove('hidden');
+                const fields = ['era', 'g', 'w', 'l', 'sv', 'hld', 'whip', 'ip', 'so', 'bb', 'r', 'er', 'avg'];
+                fields.forEach(f => {
+                    const val = el.getAttribute(`data-${f}`) || '-';
+                    const td = document.getElementById(`modal-pitcher-${f}`);
+                    if (td) td.textContent = val;
+                });
+            } else {
+                document.getElementById('modal-pitcher-stats').classList.add('hidden');
+                document.getElementById('modal-batter-stats').classList.remove('hidden');
+                const fields = ['avg', 'g', 'pa', 'ab', 'r', 'h', 'hr', 'rbi', 'bb', 'so', 'obp', 'slg', 'ops', 'sb', 'cs'];
+                fields.forEach(f => {
+                    const val = el.getAttribute(`data-${f}`) || '-';
+                    const td = document.getElementById(`modal-player-${f}`);
+                    if (td) td.textContent = val;
+                });
+            }
+            document.getElementById('modal-face').classList.remove('hidden');
+        });
+    });
+
+    document.getElementById('modal-close').addEventListener('click', () => {
+        document.getElementById('modal-face').classList.add('hidden');
+    });
+
+    // 바깥 영역 클릭 시 모달 닫기
+    document.getElementById('modal-face').addEventListener('click', () => {
+        document.getElementById('modal-face').classList.add('hidden');
+    });
+    document.querySelector('#modal-face .rounded-lg').addEventListener('click', (event) => {
+        event.stopPropagation();
+    });
+
+    // 직관출석 버튼
+    document.getElementById('attendance-btn').addEventListener('click', () => {
+        fetch("{% url 'cal:attendance' game.id %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({})
+        })
+        .then(res => res.json())
+        .then(data => {
+            const icon = document.getElementById('attendance-icon');
+            icon.src = data.attended ? "{% static 'cal/images/icon/watch.png' %}" : "{% static 'cal/images/icon/notwatch.png' %}";
+            icon.alt = data.attended ? "간 경기" : "안간 경기";
+        })
+        .catch(err => {
+            console.error('출석 등록 실패:', err);
+            alert('출석 등록 중 문제가 발생했습니다.');
+        });
+    });
+
+    // 범례 토글
+    const legendBtn = document.getElementById('toggle-legend-btn');
+    const legendBox = document.getElementById('legend-box');
+    const legendText = document.getElementById('legend-text');
+    const legendIcon = document.getElementById('legend-icon');
+
+    legendBtn.addEventListener('click', () => {
+        const isHidden = legendBox.classList.toggle('hidden');
+        legendText.textContent = isHidden ? '설명 보기' : '설명 닫기';
+        legendIcon.innerHTML = isHidden
+            ? `<path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />`
+            : `<path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />`;
+    });
+    </script>
+    {% block footer %}{% endblock %}
+{% endblock %}
