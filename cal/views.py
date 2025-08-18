@@ -463,13 +463,9 @@ def lineup(request, game_id):
         df = pd.DataFrame(data, columns=feature_cols, index=player_ids)
 
         if target_player_id not in player_ids:
-            print(f"[WARN] Player ID {target_player_id} not in dataset.")
             return []
 
         num_samples = len(df)
-        if num_samples <= 1:
-            print("[WARN] 선수 데이터가 1개 이하입니다. 추천 불가")
-            return []
 
         n_neighbors_adj = min(n_neighbors, num_samples - 1)
 

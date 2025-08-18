@@ -261,6 +261,11 @@ sudo systemctl restart uwsgi
 - 경기가 끝난 후 오늘의 수훈선수 표시
 - 경기 전이면 경기 예매 버튼 & 예매 가능일자 표시
 
+### 선수 추천
+![alt text](static/readme/image-9.png)
+- 라인업에 나오는 선수와 비슷한 유형의 선수 추천
+- 선수 이름을 누른다면 그 선수의 상세 기록 볼 수 있는 사이트로 넘어가기
+
 ### 직관 전적
 ![alt text](static/readme/image-7.png)
 - 유저의 전체 직관 전적 표시
